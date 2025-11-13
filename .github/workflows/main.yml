@@ -1,0 +1,68 @@
+name: CI/CD Demo
+
+on:
+  push:
+    branches: [ "main" ]
+  pull_request:
+    branches: [ "main" ]
+
+jobs:
+  build_and_test:
+    runs-on: ubuntu-latest
+
+    strategy:
+      matrix:
+        node-version: [18.x, 20.x]
+
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v4
+
+      - name: Use Node.js ${{ matrix.node-version }}
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node-version }}
+
+      - name: Install dependencies
+        run: npm install
+
+      - name: Run tests
+        run: npm test
+
+      - name: Build app
+        run: npm run build
+
+      - name: Save CI report
+        run: |
+          mkdir -p ci-report
+          echo "Node version: ${{ matrix.node-version }}" > ci-report/report.txt
+          echo "Status: ${{ job.status }}" >> ci-report/report.txt
+
+      - name: Upload report
+        uses: actions/upload-artifact@v4
+        with:
+          name: ci-report-${{ matrix.node-version }}
+          path: ci-report/
+
+  # --- Deploy to Heroku (tạm tắt) ---
+  # deploy:
+  #   needs: build_and_test
+  #   runs-on: ubuntu-latest
+  #   steps:
+  #     - name: Deploy to Heroku
+  #       uses: akhileshns/heroku-deploy@v3.12.14
+  #       with:
+  #         heroku_api_key: ${{ secrets.HEROKU_API_KEY }}
+  #         heroku_app_name: ${{ secrets.HEROKU_APP_NAME }}
+  #         heroku_email: ${{ secrets.HEROKU_EMAIL }}
+
+  # --- Email notification (tạm tắt) ---
+  # notify:
+  #   needs: [build_and_test, deploy]
+  #   runs-on: ubuntu-latest
+  #   steps:
+  #     - name: Send Email
+  #       uses: dawidd6/action-send-mail@v3
+  #       with:
+  #         server_address: ${{ secrets.SMTP_SERVER }}
+  #         ...
